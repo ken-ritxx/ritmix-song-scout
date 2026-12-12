@@ -8,6 +8,7 @@ export type Playlist = { id: string; name: string; tracks: Track[] };
 
 type Ctx = {
   current: Track | null;
+  playbackError: string | null;
   queue: Track[];
   playing: boolean;
   volume: number;
@@ -83,6 +84,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [queue, setQueue] = useState<Track[]>([]);
   const [current, setCurrent] = useState<Track | null>(null);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -183,6 +185,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             }
             if (e.data === 0) {
               const track = activeRef.current;
+              const loadedId = ytRef.current?.getVideoData?.()?.video_id;
+              if (track && loadedId && loadedId !== track.id) return;
               if (track && !finished.current) {
                 const total = ytRef.current?.getDuration?.() || 0;
                 recRef.current.record(track, "complete", total, total);
@@ -195,12 +199,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                 e.data === 1 ? "playing" : e.data === 2 ? "paused" : navigator.mediaSession.playbackState;
             }
           },
-          onError: () => {
+          onError: (e: any) => {
             const track = activeRef.current;
-            if (track) recRef.current.record(track, "error", 0, 0);
+            const loadedId = ytRef.current?.getVideoData?.()?.video_id;
+            if (!track || (loadedId && loadedId !== track.id)) return;
+            recRef.current.record(track, "error", 0, 0);
             finished.current = true;
             pendingStart.current = null;
-            nextRef.current();
+            wantPlay.current = false;
+            setPlaying(false);
+            setPlaybackError("This track couldn't play. Tap Next to continue.");
+            keep(false);
+            console.warn("YouTube player failed to play the selected track", e?.data);
           },
         },
       });
@@ -248,6 +258,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       pendingStart.current = replay ? "replay" : "play";
       recRef.current.addCandidates(q ?? [t]);
       setCurrent(t);
+      setPlaybackError(null);
       setProgress(0);
       setDuration(0);
       setRecent((r) => [t, ...r.filter((x) => x.id !== t.id)].slice(0, 20));
@@ -368,6 +379,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const value: Ctx = {
     current,
+    playbackError,
     queue,
     playing,
     volume,
