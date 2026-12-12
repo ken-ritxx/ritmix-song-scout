@@ -82,6 +82,7 @@ export function PlayerBar() {
                 <Heart className={`h-7 w-7 ${p.isLiked(t.id) ? "fill-accent-glow text-accent-glow" : "text-muted-foreground"}`} />
               </Button>
             </div>
+            {p.playbackError && <p role="status" className="mt-3 text-sm text-destructive">{p.playbackError}</p>}
             <div className="relative mt-4 h-6">
               <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-surface-hover">
                 <div className="h-full rounded-full bg-gradient-brand" style={{ width: `${pct}%` }} />
@@ -149,6 +150,7 @@ export function PlayerBar() {
 
   return (
     <div className="fixed inset-x-0 bottom-16 z-40 glass-surface rounded-t-3xl px-3 pb-3 pt-2 md:bottom-3 md:left-64 md:right-4 md:rounded-3xl md:px-5">
+      {p.playbackError && <p role="status" className="mb-1 text-xs text-destructive">{p.playbackError}</p>}
       {seek}
       <div className="flex items-center gap-3">
         <button onClick={() => setOpen(true)} aria-label="Open Now Playing" className="flex min-w-0 flex-1 items-center gap-3 text-left">
